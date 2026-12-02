@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -53,7 +53,8 @@ test("verifyPackageRoot detects a changed root", async (t) => {
   const packageRoot = join(directory, "package");
   await mkdir(packageRoot);
   const reference = await inspectPackageRoot(packageRoot);
-  await writeFile(join(packageRoot, "new-file"), "x");
+  await rename(packageRoot, join(directory, "moved-package"));
+  await mkdir(packageRoot);
   await assert.rejects(
     () => verifyPackageRoot(reference),
     (error) => error.code === "PACKAGE_ROOT_CHANGED",
