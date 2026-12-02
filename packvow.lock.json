@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md",
+    "bin/packvow.js",
+    "package.json",
+    "src/cli.js",
+    "src/core.js",
+    "src/encoding.js",
+    "src/errors.js",
+    "src/files.js",
+    "src/json.js",
+    "src/lock.js",
+    "src/npm.js",
+    "src/package.js",
+    "src/paths.js"
+  ]
+}
