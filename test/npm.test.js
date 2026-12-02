@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, realpath } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -214,7 +214,14 @@ test("runNpmVersion and runNpmPack use the fixed npm boundary", async (t) => {
     "--logs-max=0",
     "--update-notifier=false",
   ]);
-  assert.equal(records[1].cwd, await realpath(workspace.packageRoot));
+  const [recordedCwd, packageRoot] = await Promise.all([
+    stat(records[1].cwd, { bigint: true }),
+    stat(workspace.packageRoot, { bigint: true }),
+  ]);
+  assert.deepEqual(
+    [recordedCwd.dev, recordedCwd.ino],
+    [packageRoot.dev, packageRoot.ino],
+  );
   assert.equal(records[1].cache, cacheDirectory);
   assert.equal(records[1].packDestination, packDirectory);
   assert.equal(records[1].args.some((argument) => argument.includes(workspace.packageRoot)), false);
