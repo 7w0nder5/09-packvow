@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { compareUtf8 } from "./encoding.js";
 import { PackVowError } from "./errors.js";
 import {
   inspectPackageRoot,
@@ -96,12 +97,28 @@ async function assertNoPackedArtifact(packDirectory) {
 }
 
 export function compareFileSets(expected, actual) {
-  const expectedSet = new Set(expected);
-  const actualSet = new Set(actual);
-  return {
-    missing: expected.filter((file) => !actualSet.has(file)),
-    unexpected: actual.filter((file) => !expectedSet.has(file)),
-  };
+  const missing = [];
+  const unexpected = [];
+  let expectedIndex = 0;
+  let actualIndex = 0;
+
+  while (expectedIndex < expected.length && actualIndex < actual.length) {
+    const expectedPath = expected[expectedIndex];
+    const actualPath = actual[actualIndex];
+    if (expectedPath === actualPath) {
+      expectedIndex += 1;
+      actualIndex += 1;
+    } else if (compareUtf8(expectedPath, actualPath) < 0) {
+      missing.push(expectedPath);
+      expectedIndex += 1;
+    } else {
+      unexpected.push(actualPath);
+      actualIndex += 1;
+    }
+  }
+  while (expectedIndex < expected.length) missing.push(expected[expectedIndex++]);
+  while (actualIndex < actual.length) unexpected.push(actual[actualIndex++]);
+  return { missing, unexpected };
 }
 
 function sameFileSet(first, second) {

@@ -36,5 +36,8 @@ export function decodeUtf8(bytes, source) {
 }
 
 export function compareUtf8(left, right) {
+  if (/^[\x00-\x7f]*$/.test(left) && /^[\x00-\x7f]*$/.test(right)) {
+    return left === right ? 0 : left < right ? -1 : 1;
+  }
   return Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
 }

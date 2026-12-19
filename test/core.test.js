@@ -54,6 +54,20 @@ test("compareFileSets preserves byte-sorted inputs while reporting both differen
   assert.deepEqual(actual, ["A.js", "README.txt", "é.js"]);
 });
 
+test("compareFileSets handles maximum-size sorted inventories without set copies", () => {
+  const expected = Array.from(
+    { length: 100_000 },
+    (_, index) => `file-${index.toString().padStart(6, "0")}.js`,
+  );
+  const actual = expected.slice(1);
+  actual.push("file-extra.js");
+
+  assert.deepEqual(compareFileSets(expected, actual), {
+    missing: ["file-000000.js"],
+    unexpected: ["file-extra.js"],
+  });
+});
+
 test("temporary cleanup runs after success and cleanup failure remains visible", async () => {
   const calls = [];
   const lifecycle = {
