@@ -2,7 +2,7 @@ import { checkPackage } from "./core.js";
 import { PackVowError } from "./errors.js";
 
 export const HELP_TEXT = `Usage:
-  packvow check <package-root> --lock <lock-file>
+  packvow check <package-root> --lock <lock-file> [--verify-stability]
   packvow --help
   packvow --version
 
@@ -27,13 +27,19 @@ export function parseArguments(argv) {
   if (argv.length === 1 && argv[0] === "--help") return { command: "help" };
   if (argv.length === 1 && argv[0] === "--version") return { command: "version" };
   if (
-    argv.length === 4
+    (argv.length === 4 || argv.length === 5)
     && argv[0] === "check"
     && argv[1].length > 0
     && argv[2] === "--lock"
     && argv[3].length > 0
+    && (argv.length === 4 || argv[4] === "--verify-stability")
   ) {
-    return { command: "check", packageRoot: argv[1], lockFile: argv[3] };
+    return {
+      command: "check",
+      packageRoot: argv[1],
+      lockFile: argv[3],
+      verifyStability: argv.length === 5,
+    };
   }
   throw invocationError();
 }
@@ -65,6 +71,7 @@ export async function run(argv, streams = process, options = {}) {
     const result = await checkPackage(parsed.packageRoot, parsed.lockFile, {
       env: options.env,
       signal: signalHandle.signal,
+      verifyStability: parsed.verifyStability,
     });
     streams.stdout.write(`${JSON.stringify(result)}\n`);
     return result.missing.length === 0 && result.unexpected.length === 0 ? 0 : 1;

@@ -1,37 +1,31 @@
-# PackVow
+# PackVow · 发布前看看 npm 会把哪些文件打进包
 
-Compare npm's offline dry-run pack file set with an exact versioned lock.
+改过 `.npmignore` 或 `package.json` 的 `files` 后，用 PackVow 检查构建产物有没有漏掉、临时文件有没有混进来。它离线运行 npm 的打包预演，把得到的路径与批准清单逐项比较。检查不会发布包或生成 `.tgz`。
 
-PackVow 只回答一个狭窄问题：**npm 10 或 11 是否会打包本仓库已经批准的精确路径集合？**
+[English](README.md)
 
-PackVow 不发布、不安装，也不生成包归档。它使用固定的离线 dry-run 命令调用 npm，验证 npm 返回的文件记录，并在不执行任何归一化的前提下比较其中的 `path` 字符串。
+## 用仓库自己的清单试一次
 
-English documentation: [README.md](README.md)
+需要 Node.js 22.21.0 或更高版本和 npm 10 或 11。下面的命令使用 [packvow.lock.json](packvow.lock.json)。两组路径都为空就表示打包范围与清单一致。文件内容变化不在本次检查范围内。
 
-## 项目标识
-
-- 产品：`PackVow`
-- 仓库：[`7w0nder5/09-packvow`](https://github.com/7w0nder5/09-packvow)
-- package 元数据名称：`packvow`（`private: true`）
-- 可执行文件：`packvow`，package 元数据将其映射到 `./bin/packvow.js`
-- 版本：`0.1.0`
-- 运行环境：Node.js 22.21.0 或更高版本；npm 主版本 10 或 11
-- 运行时依赖：无
-- keywords 与 GitHub topics，顺序固定：`audit`、`cli`、`cross-platform`、`nodejs`、`npm`、`packaging`
-
-2026-12-02 的即时查询没有找到名称包含 `PackVow` 的 GitHub 仓库；精确目标仓库与精确 npm 包端点都返回 HTTP 404。这些结果只记录当时的命名空间占用情况，不是商标检索或法律结论。
+```sh
+node ./bin/packvow.js check . --lock ./packvow.lock.json
+```
 
 ## 命令
 
-仅接受以下三种精确命令形式：
+仅接受以下四种精确命令形式：
 
 ```text
 packvow check <package-root> --lock <lock-file>
+packvow check <package-root> --lock <lock-file> --verify-stability
 packvow --help
 packvow --version
 ```
 
 `<package-root>` 是交给 npm 检查的本地 package；`<lock-file>` 是已批准的路径集合。PackVow 支持 npm 主版本 10 和 11。对于 npm 12，PackVow 会明确拒绝，而不会猜测已经变化的输出合同。
+
+默认检查只运行一次 npm dry-run。如果 CI 期间 package 目录可能变化，可以追加 `--verify-stability`。PackVow 会执行两次相同的 dry-run；两次路径集合不同时返回状态 `2`。这个检查会让 npm pack 工作量接近翻倍，因此保持为显式选项。
 
 `packvow --version` 输出 `packvow 0.1.0`，并在末尾写入一个 LF。帮助与版本命令返回状态 `0`；其他缺失、重排、组合或额外参数返回状态 `2`。
 
@@ -89,7 +83,7 @@ Windows 命令 token 中不包含用户提供的路径。PackVow 尤其不会通
 - `npm_config_cache=<临时根目录>/cache`
 - `npm_config_pack_destination=<临时根目录>/pack`
 
-正常完成或发生可处理失败后，PackVow 会尝试删除临时根目录。清理失败属于操作错误，并可能留下该目录；强制终止进程也可能留下该目录。
+正常完成或发生可处理失败后，PackVow 会尝试删除临时根目录。工作成功后清理失败时，清理错误会作为操作错误返回。npm 工作与清理同时失败时，npm 错误保留为主要诊断。清理失败或强制终止都可能留下临时目录。
 
 固定参数使 npm 请求保持离线、禁用脚本和 workspace 选择、抑制 npm 日志，并关闭 npm 更新提示。发起 pack 请求前，PackVow 还会检查 package 的 `scripts` 成员：
 
@@ -142,6 +136,7 @@ PackVow 比较已验证的 npm 路径集合与 lock 中的精确路径集合。
 - 每个 npm 子进程的标准输出与标准错误分别最多 16,777,216 字节。
 - lock 的 `files` 数组与 npm 返回的 `files` 数组分别最多 100,000 个条目。
 - dry-run 成功后，临时 `pack` 目录必须仍为空。随后，PackVow 会在比较路径前复核 package root 目录、lock 文件与 package manifest 的快照。
+- 使用 `--verify-stability` 时，两次 dry-run 必须返回相同的字节序路径集合，之后才会与 lock 比较。
 
 这些检查能发现以上三个快照的变化，但不会把完整 package 目录树变成原子快照。
 

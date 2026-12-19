@@ -53,6 +53,29 @@ async function removeTemporaryWorkspace(root) {
   }
 }
 
+export async function withTemporaryWorkspace(
+  operation,
+  {
+    create = makeTemporaryWorkspace,
+    remove = removeTemporaryWorkspace,
+  } = {},
+) {
+  const temporary = await create();
+  let operationFailed = false;
+  try {
+    return await operation(temporary);
+  } catch (error) {
+    operationFailed = true;
+    throw error;
+  } finally {
+    try {
+      await remove(temporary.root);
+    } catch (cleanupError) {
+      if (!operationFailed) throw cleanupError;
+    }
+  }
+}
+
 async function assertNoPackedArtifact(packDirectory) {
   let entries;
   try {
@@ -70,6 +93,20 @@ async function assertNoPackedArtifact(packDirectory) {
       "npm pack dry-run created an unexpected package artifact",
     );
   }
+}
+
+export function compareFileSets(expected, actual) {
+  const expectedSet = new Set(expected);
+  const actualSet = new Set(actual);
+  return {
+    missing: expected.filter((file) => !actualSet.has(file)),
+    unexpected: actual.filter((file) => !expectedSet.has(file)),
+  };
+}
+
+function sameFileSet(first, second) {
+  return first.length === second.length
+    && first.every((file, index) => file === second[index]);
 }
 
 export async function checkPackage(packageRootInput, lockInput, options = {}) {
@@ -97,29 +134,33 @@ export async function checkPackage(packageRootInput, lockInput, options = {}) {
 
   await runNpmVersion({ cwd: root.resolved, env: options.env, signal: options.signal });
 
-  const temporary = await makeTemporaryWorkspace();
-  try {
-    const actual = await runNpmPack({
+  return withTemporaryWorkspace(async (temporary) => {
+    const pack = () => runNpmPack({
       cacheDirectory: temporary.cacheDirectory,
       cwd: root.resolved,
       env: options.env,
       packDirectory: temporary.packDirectory,
       signal: options.signal,
     });
+    const first = await pack();
     await assertNoPackedArtifact(temporary.packDirectory);
+    let actual = first;
+    if (options.verifyStability === true) {
+      actual = await pack();
+      await assertNoPackedArtifact(temporary.packDirectory);
+      if (!sameFileSet(first, actual)) {
+        throw new PackVowError(
+          "PACKAGE_ROOT_CHANGED",
+          "npm pack file set changed during the stability check",
+        );
+      }
+    }
     await Promise.all([
       verifyPackageRoot(root),
       verifyStableFile(lock.reference),
       verifyStableFile(packageFile.reference),
     ]);
 
-    const expectedSet = new Set(expected);
-    const actualSet = new Set(actual);
-    return {
-      missing: expected.filter((file) => !actualSet.has(file)),
-      unexpected: actual.filter((file) => !expectedSet.has(file)),
-    };
-  } finally {
-    await removeTemporaryWorkspace(temporary.root);
-  }
+    return compareFileSets(expected, actual);
+  });
 }

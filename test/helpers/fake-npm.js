@@ -1,4 +1,4 @@
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const recordPath = process.env.PACKVOW_TEST_NPM_RECORD;
@@ -57,6 +57,15 @@ switch (process.env.PACKVOW_TEST_NPM_MODE ?? "json") {
     writeFileSync("pack-mutated-root", "changed\n");
     process.stdout.write('[{"files":[{"path":"package.json"}]}]\n');
     break;
+  case "changing-file-set": {
+    const marker = process.env.PACKVOW_TEST_SEQUENCE_MARKER;
+    const first = !existsSync(marker);
+    writeFileSync(marker, "pack invoked\n");
+    process.stdout.write(first
+      ? '[{"files":[{"path":"package.json"}]}]\n'
+      : '[{"files":[{"path":"README.md"},{"path":"package.json"}]}]\n');
+    break;
+  }
   case "json":
     process.stdout.write(
       `${process.env.PACKVOW_TEST_NPM_JSON ?? '[{"files":[{"path":"package.json"}]}]'}\n`,

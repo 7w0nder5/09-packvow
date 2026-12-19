@@ -1,25 +1,16 @@
-# PackVow
+# PackVow · Check what npm would ship
 
-Compare npm's offline dry-run pack file set with an exact versioned lock.
+After changing `.npmignore` or the `files` list in `package.json`, check for missing build output and unexpected files. PackVow compares the paths from an offline npm pack dry run with an approved list. It never publishes a package or writes a tarball.
 
-PackVow answers one narrow question: **would npm 10 or 11 package exactly the paths that this repository approved?**
+[简体中文](README.zh-CN.md)
 
-PackVow does not publish, install, or create a package archive. It invokes npm with a fixed offline dry-run command, validates the returned file records, and compares their `path` strings without normalization.
+## Check PackVow against its own inventory
 
-Chinese documentation: [README.zh-CN.md](README.zh-CN.md)
+Use Node.js 22.21.0 or newer with npm 10 or 11. The repository includes [packvow.lock.json](packvow.lock.json). Empty `missing` and `unexpected` arrays mean the paths agree. File contents are outside this check.
 
-## Project identity
-
-- Product: `PackVow`
-- Repository: [`7w0nder5/09-packvow`](https://github.com/7w0nder5/09-packvow)
-- Package metadata name: `packvow` (`private: true`)
-- Executable: `packvow`, mapped by package metadata to `./bin/packvow.js`
-- Version: `0.1.0`
-- Runtime: Node.js 22.21.0 or newer; npm major 10 or 11
-- Runtime dependencies: none
-- Keywords and GitHub topics, in order: `audit`, `cli`, `cross-platform`, `nodejs`, `npm`, `packaging`
-
-Point-in-time checks on 2026-12-02 found no GitHub repository name containing `PackVow`; the exact target repository and exact npm package endpoint returned HTTP 404. These results recorded namespace occupancy at that time only. They were not a trademark search or a legal conclusion.
+```sh
+node ./bin/packvow.js check . --lock ./packvow.lock.json
+```
 
 ## Commands
 
@@ -27,11 +18,14 @@ The accepted command forms are exactly:
 
 ```text
 packvow check <package-root> --lock <lock-file>
+packvow check <package-root> --lock <lock-file> --verify-stability
 packvow --help
 packvow --version
 ```
 
 `<package-root>` is the local package npm examines. `<lock-file>` is the approved path set. PackVow supports npm major 10 and 11 and rejects npm major 12 rather than guessing how to interpret a changed output contract.
+
+The default check runs one npm dry run. Add `--verify-stability` in CI when the package tree may be changing: PackVow runs the same dry run twice and returns status `2` if the two path sets differ. This extra check roughly doubles npm pack work, so it remains opt-in.
 
 `packvow --version` writes `packvow 0.1.0` followed by one LF. Help and version return status `0`; other missing, reordered, combined, or additional arguments return status `2`.
 
@@ -89,7 +83,7 @@ No user-supplied path appears in the Windows command tokens. In particular, Pack
 - `npm_config_cache=<temporary-root>/cache`
 - `npm_config_pack_destination=<temporary-root>/pack`
 
-PackVow attempts to remove the temporary root after normal completion and handled failure. Cleanup failure is an operational error and can leave the root behind; forceful process termination can also leave it behind.
+PackVow attempts to remove the temporary root after normal completion and handled failure. A cleanup failure after successful work becomes the reported operational error. If npm work and cleanup both fail, the npm failure remains the primary diagnostic. Either cleanup failure or forceful termination can leave the temporary root behind.
 
 The fixed flags make the npm request offline, disable scripts, disable workspace selection, suppress npm logs, and disable npm's update notifier. PackVow also examines the package's `scripts` member before invoking the pack request:
 
@@ -142,6 +136,7 @@ An exit-status `2` failure keeps standard output empty. Standard error is one li
 - Standard output and standard error from each npm subprocess are each limited to 16,777,216 bytes.
 - Both the lock `files` array and npm's returned `files` array are limited to 100,000 entries.
 - After a successful dry run, the temporary `pack` directory must still be empty. PackVow then rechecks the package-root directory, lock file, and package manifest snapshots before comparing paths.
+- With `--verify-stability`, both dry runs must return the same byte-sorted path set before comparison with the lock.
 
 These checks detect changes to those three snapshots. They do not turn the complete package tree into an atomic snapshot.
 

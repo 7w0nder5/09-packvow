@@ -7,11 +7,12 @@ import {
   checkArgs,
   fakeEnvironment,
   makeWorkspace,
+  readNpmRecords,
   runCli,
 } from "./helpers/harness.js";
 
 const EXPECTED_HELP = `Usage:
-  packvow check <package-root> --lock <lock-file>
+  packvow check <package-root> --lock <lock-file> [--verify-stability]
   packvow --help
   packvow --version
 
@@ -41,13 +42,22 @@ test("CLI help and version constants are byte-exact", () => {
   assert.equal(Buffer.from(HELP_TEXT).at(-1), 0x0a);
 });
 
-test("parseArguments accepts only the three frozen invocations", () => {
+test("parseArguments accepts the exact check forms plus help and version", () => {
   assert.deepEqual(parseArguments(["--help"]), { command: "help" });
   assert.deepEqual(parseArguments(["--version"]), { command: "version" });
   assert.deepEqual(parseArguments(["check", "root", "--lock", "lock.json"]), {
     command: "check",
     packageRoot: "root",
     lockFile: "lock.json",
+    verifyStability: false,
+  });
+  assert.deepEqual(parseArguments([
+    "check", "root", "--lock", "lock.json", "--verify-stability",
+  ]), {
+    command: "check",
+    packageRoot: "root",
+    lockFile: "lock.json",
+    verifyStability: true,
   });
 });
 
@@ -64,6 +74,8 @@ test("parseArguments rejects every alternate spelling or position", () => {
     ["check", "root", "lock.json", "--lock"],
     ["check", "root", "--LOCK", "lock.json"],
     ["CHECK", "root", "--lock", "lock.json"],
+    ["check", "root", "--verify-stability", "--lock", "lock.json"],
+    ["check", "root", "--lock", "lock.json", "--VERIFY-STABILITY"],
   ]) {
     assert.throws(
       () => parseArguments(argv),
@@ -102,6 +114,33 @@ test("run returns 0 for a match and 1 for an exact set difference", async (t) =>
   assert.deepEqual(differenceStreams.output(), {
     stdout: '{"missing":["expected.js"],"unexpected":["package.json"]}\n',
     stderr: "",
+  });
+});
+
+test("stability verification is opt-in and preserves exit 2 on drift", async (t) => {
+  const defaultRun = await makeWorkspace(t);
+  const defaultStreams = memoryStreams();
+  assert.equal(await run(checkArgs(defaultRun), defaultStreams.streams, {
+    env: fakeEnvironment(defaultRun),
+  }), 0);
+  assert.equal(
+    (await readNpmRecords(defaultRun)).filter(({ args }) => args[0] === "pack").length,
+    1,
+  );
+
+  const changing = await makeWorkspace(t);
+  const changingStreams = memoryStreams();
+  assert.equal(await run([
+    ...checkArgs(changing), "--verify-stability",
+  ], changingStreams.streams, {
+    env: fakeEnvironment(changing, {
+      PACKVOW_TEST_NPM_MODE: "changing-file-set",
+      PACKVOW_TEST_SEQUENCE_MARKER: changing.markerPath,
+    }),
+  }), 2);
+  assert.deepEqual(changingStreams.output(), {
+    stdout: "",
+    stderr: "packvow: npm pack file set changed during the stability check\n",
   });
 });
 
