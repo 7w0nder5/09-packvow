@@ -33,3 +33,16 @@ test("compareUtf8 compares encoded bytes rather than locale order", () => {
   );
   assert.deepEqual(actual, expected);
 });
+
+test("mixed package paths follow byte order across the surrogate range", () => {
+  const names = [
+    "a", "a/b", "中", "é", "e\u0301", "\ud7ff", "\ue000", "\uffff",
+    "\u{10000}", "😀", "😁", "😀/a", "😀/中", "\u{10ffff}", "\ud800", "\ufffd",
+  ];
+  for (const left of names) {
+    for (const right of names) {
+      const expected = Buffer.compare(Buffer.from(left), Buffer.from(right));
+      assert.equal(compareUtf8(left, right), expected);
+    }
+  }
+});

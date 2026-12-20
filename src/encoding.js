@@ -36,8 +36,20 @@ export function decodeUtf8(bytes, source) {
 }
 
 export function compareUtf8(left, right) {
-  if (/^[\x00-\x7f]*$/.test(left) && /^[\x00-\x7f]*$/.test(right)) {
-    return left === right ? 0 : left < right ? -1 : 1;
+  if (left === right) return 0;
+  // UTF-8 sorts by scalar value. UTF-16 has the same order within the BMP.
+  if (!/[\ud800-\udfff]/.test(left) && !/[\ud800-\udfff]/.test(right)) {
+    return left < right ? -1 : 1;
   }
-  return Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
+  // Keep the byte encoder's replacement semantics for isolated surrogates.
+  const a = left.toWellFormed();
+  const b = right.toWellFormed();
+  const end = Math.min(a.length, b.length);
+  for (let i = 0; i < end;) {
+    const x = a.codePointAt(i);
+    const y = b.codePointAt(i);
+    if (x !== y) return x < y ? -1 : 1;
+    i += x > 0xffff ? 2 : 1;
+  }
+  return Math.sign(a.length - b.length);
 }
