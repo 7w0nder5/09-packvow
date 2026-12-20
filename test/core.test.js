@@ -271,3 +271,28 @@ test("checkPackage rejects a file set that changes between dry runs", async (t) 
     .filter(({ args }) => args[0] === "pack");
   assert.equal(packs.length, 2);
 });
+
+test("checkPackage rejects an npm version change after the pack dry run", async (t) => {
+  const workspace = await makeWorkspace(t);
+  await assert.rejects(
+    () => checkPackage(workspace.packageRoot, workspace.lockPath, {
+      env: fakeEnvironment(workspace, {
+        PACKVOW_TEST_NPM_VERSION: "11.19.1",
+        PACKVOW_TEST_NPM_VERSION_AFTER_PACK: "11.20.0",
+        PACKVOW_TEST_PACK_MARKER: workspace.markerPath,
+      }),
+    }),
+    (error) => error.code === "NPM_VERSION_CHANGED"
+      && error.message === "npm version changed during the check",
+  );
+  const records = await readNpmRecords(workspace);
+  assert.deepEqual(records.map(({ args }) => args), [
+    ["--version"],
+    [
+      "pack", ".", "--dry-run", "--json", "--ignore-scripts", "--offline",
+      "--workspaces=false", "--include-workspace-root=false", "--logs-max=0",
+      "--update-notifier=false",
+    ],
+    ["--version"],
+  ]);
+});

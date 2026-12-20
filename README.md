@@ -64,7 +64,7 @@ The lock is an approval record, not an instruction to npm. PackVow does not crea
 
 ## Fixed npm protocol
 
-Before the pack request, PackVow runs `npm --version` on POSIX or `npm.cmd --version` on Windows. Standard output must be strict UTF-8 without a byte-order mark and exactly one stable `10.x.y` or `11.x.y` version followed by LF. The version check times out after 10,000 ms. npm 12, prerelease/build forms, extra output, and any other shape are rejected.
+Before and after the pack request, PackVow runs `npm --version` on POSIX or `npm.cmd --version` on Windows. Both results must be the same. Standard output must be strict UTF-8 without a byte-order mark and exactly one stable `10.x.y` or `11.x.y` version followed by LF. Each version check times out after 10,000 ms. npm 12, prerelease/build forms, extra output, a version change during the check, and any other shape are rejected.
 
 The pack request runs with the package root as its working directory and times out after 60,000 ms. On POSIX systems, the command tokens are exactly:
 

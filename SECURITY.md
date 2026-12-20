@@ -47,7 +47,7 @@ The snapshot checks do not make every package file atomic. Package files can sti
 
 ## Fixed subprocess boundary
 
-The version command is `npm --version` on POSIX and `npm.cmd --version` on Windows. Its output must be exactly one stable npm 10 or 11 version plus LF.
+The version command is `npm --version` on POSIX and `npm.cmd --version` on Windows. PackVow runs it before and after the pack request. Both outputs must be the same stable npm 10 or 11 version plus LF.
 
 The POSIX pack command is fixed as:
 

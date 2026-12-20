@@ -13,7 +13,12 @@ if (recordPath) {
 }
 
 if (args.length === 1 && args[0] === "--version") {
-  process.stdout.write(`${process.env.PACKVOW_TEST_NPM_VERSION ?? "11.19.1"}\n`);
+  const afterPack = process.env.PACKVOW_TEST_PACK_MARKER
+    && existsSync(process.env.PACKVOW_TEST_PACK_MARKER);
+  const version = afterPack
+    ? process.env.PACKVOW_TEST_NPM_VERSION_AFTER_PACK
+    : undefined;
+  process.stdout.write(`${version ?? process.env.PACKVOW_TEST_NPM_VERSION ?? "11.19.1"}\n`);
   process.exit(0);
 }
 

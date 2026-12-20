@@ -149,7 +149,11 @@ export async function checkPackage(packageRootInput, lockInput, options = {}) {
   const packageFile = await readStableFile(path.join(root.resolved, "package.json"), "package");
   parsePackageManifest(packageFile.text);
 
-  await runNpmVersion({ cwd: root.resolved, env: options.env, signal: options.signal });
+  const initialNpm = await runNpmVersion({
+    cwd: root.resolved,
+    env: options.env,
+    signal: options.signal,
+  });
 
   return withTemporaryWorkspace(async (temporary) => {
     const pack = () => runNpmPack({
@@ -171,6 +175,17 @@ export async function checkPackage(packageRootInput, lockInput, options = {}) {
           "npm pack file set changed during the stability check",
         );
       }
+    }
+    const finalNpm = await runNpmVersion({
+      cwd: root.resolved,
+      env: options.env,
+      signal: options.signal,
+    });
+    if (initialNpm.version !== finalNpm.version) {
+      throw new PackVowError(
+        "NPM_VERSION_CHANGED",
+        "npm version changed during the check",
+      );
     }
     await Promise.all([
       verifyPackageRoot(root),

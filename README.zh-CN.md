@@ -64,7 +64,7 @@ lock 是批准记录，不是给 npm 的指令。PackVow 不创建或更新 lock
 
 ## 固定 npm 协议
 
-发起 pack 请求前，PackVow 在 POSIX 上运行 `npm --version`，在 Windows 上运行 `npm.cmd --version`。标准输出必须是无 BOM 的严格 UTF-8，并且精确为一个稳定的 `10.x.y` 或 `11.x.y` 版本号加 LF。版本检查在 10,000 ms 后超时。npm 12、预发布/构建形式、额外输出及其他任何格式都会被拒绝。
+发起 pack 请求前后，PackVow 都会在 POSIX 上运行 `npm --version`，在 Windows 上运行 `npm.cmd --version`，且两次结果必须相同。标准输出必须是无 BOM 的严格 UTF-8，并且精确为一个稳定的 `10.x.y` 或 `11.x.y` 版本号加 LF。每次版本检查都在 10,000 ms 后超时。npm 12、预发布/构建形式、额外输出、检查期间版本变化及其他任何格式都会被拒绝。
 
 pack 请求以 package root 为工作目录，并在 60,000 ms 后超时。在 POSIX 系统上，命令 token 精确为：
 
