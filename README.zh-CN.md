@@ -12,6 +12,12 @@
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
+## 两次预演给出不同结果时
+
+用 `--verify-stability` 重复预演。两次文件集合不一致会返回 `2`。先让构建输出稳定，再核对 `missing` 和 `unexpected`，避免把临时文件写进批准清单。
+
+[批准清单](packvow.lock.json) · [npm 预演](src/npm.js) · [清单解析](src/lock.js) · [对照测试](test/core.test.js)
+
 ## 命令
 
 仅接受以下四种精确命令形式：
@@ -181,3 +187,8 @@ PackVow 不盘点整棵目录树，也不哈希内容。它要求受支持的 np
 - [`publint`](https://github.com/publint/publint) 检查打包兼容性与常见 package 配置问题。PackVow 不执行这些 lint 规则，只检查完整文件集合是否相等。
 
 项目采用 [MIT License](LICENSE)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+
+---
+
+[全部项目](https://github.com/7w0nder5)　·　[持续集成](https://github.com/7w0nder5/09-packvow/actions)

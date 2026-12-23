@@ -12,6 +12,12 @@ Use Node.js 22.21.0 or newer with npm 10 or 11. The repository includes [packvow
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
+## When two dry runs disagree
+
+Use `--verify-stability` to run the dry run twice. Exit `2` on inconsistent path sets means the build needs to settle. Review `missing` and `unexpected` on stable output before editing the approved list.
+
+[Approved paths](packvow.lock.json) · [npm adapter](src/npm.js) · [Lock reader](src/lock.js) · [Tests](test/core.test.js)
+
 ## Commands
 
 The accepted command forms are exactly:
@@ -181,3 +187,8 @@ PackVow does not inventory the whole tree and does not hash contents. It asks su
 - [`publint`](https://github.com/publint/publint) checks packaging compatibility and common package configuration problems. PackVow does not perform those lint rules; it checks only complete file-set equality.
 
 The project is licensed under the [MIT License](LICENSE). Release history is recorded in [CHANGELOG.md](CHANGELOG.md).
+
+
+---
+
+[Project index](https://github.com/7w0nder5)　·　[CI runs](https://github.com/7w0nder5/09-packvow/actions)
