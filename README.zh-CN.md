@@ -12,7 +12,12 @@
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
-在源码根目录执行 `node scripts/demo.js`，可以复现一次文件范围稳定、内容清单却不符合预期的打包。脚本在临时目录里创建私有示例包，连续两次预演都少了 `dist/index.js`，多了 `dist/debug.txt`。检查返回 `1`。纠正两个文件后再运行相同检查，返回 `0`。演示结束会清理临时文件。
+在源码根目录执行 `npm run demo`，可以复现一次文件范围稳定、内容清单却不符合预期的打包。脚本在临时目录里创建私有示例包，连续两次预演都少了 `dist/index.js`，多了 `dist/debug.txt`。检查返回 `1`。纠正两个文件后再运行相同检查，返回 `0`。演示结束会清理临时文件。CI 会在所有支持的操作系统和 Node.js 版本上运行同一端到端预演，文档中的输出不是人工复制的历史结果：
+
+```text
+before repair  [1]  {"missing":["dist/index.js"],"unexpected":["dist/debug.txt"]}
+after repair   [0]  {"missing":[],"unexpected":[]}
+```
 
 ## 两次预演给出不同结果时
 

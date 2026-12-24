@@ -12,7 +12,12 @@ Use Node.js 22.21.0 or newer with npm 10 or 11. The repository includes [packvow
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
-Run `node scripts/demo.js` from the source tree to reproduce a stable but incorrect inventory. Two dry runs of a temporary private package both omit `dist/index.js` and include `dist/debug.txt`. The check exits `1`. The demo corrects the files, verifies that the same check now exits `0` and removes the temporary files.
+Run `npm run demo` from the source tree to reproduce a stable but incorrect inventory. Two dry runs of a temporary private package both omit `dist/index.js` and include `dist/debug.txt`. The check exits `1`. The demo corrects the files, verifies that the same check now exits `0` and removes the temporary files. CI runs this end-to-end rehearsal on every supported operating system and Node.js version, so the documented transcript is exercised rather than copied from a past run:
+
+```text
+before repair  [1]  {"missing":["dist/index.js"],"unexpected":["dist/debug.txt"]}
+after repair   [0]  {"missing":[],"unexpected":[]}
+```
 
 ## When two dry runs disagree
 

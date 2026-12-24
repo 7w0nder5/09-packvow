@@ -28,6 +28,7 @@ assert.equal(packageJson.type, "module");
 assert.equal(packageJson.license, "MIT");
 assert.deepEqual(packageJson.engines, { node: ">=22.21.0", npm: ">=10 <12" });
 assert.equal(packageJson.bin.packvow, "./bin/packvow.js");
+assert.equal(packageJson.scripts.demo, "node scripts/demo.js");
 assert.deepEqual(packageJson.files, [
   "bin",
   "src",
