@@ -12,6 +12,8 @@
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
+在源码根目录执行 `node scripts/demo.js`，可以复现一次文件范围稳定、内容清单却不符合预期的打包。脚本在临时目录里创建私有示例包，连续两次预演都少了 `dist/index.js`，多了 `dist/debug.txt`。检查返回 `1`。纠正两个文件后再运行相同检查，返回 `0`。演示结束会清理临时文件。
+
 ## 两次预演给出不同结果时
 
 用 `--verify-stability` 重复预演。两次文件集合不一致会返回 `2`。先让构建输出稳定，再核对 `missing` 和 `unexpected`，避免把临时文件写进批准清单。

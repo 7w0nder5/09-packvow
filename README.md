@@ -12,6 +12,8 @@ Use Node.js 22.21.0 or newer with npm 10 or 11. The repository includes [packvow
 node ./bin/packvow.js check . --lock ./packvow.lock.json
 ```
 
+Run `node scripts/demo.js` from the source tree to reproduce a stable but incorrect inventory. Two dry runs of a temporary private package both omit `dist/index.js` and include `dist/debug.txt`. The check exits `1`. The demo corrects the files, verifies that the same check now exits `0` and removes the temporary files.
+
 ## When two dry runs disagree
 
 Use `--verify-stability` to run the dry run twice. Exit `2` on inconsistent path sets means the build needs to settle. Review `missing` and `unexpected` on stable output before editing the approved list.
